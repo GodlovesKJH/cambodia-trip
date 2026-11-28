@@ -51,6 +51,7 @@ h2.chapter{font-family:var(--serif);font-size:26px;line-height:1.35;margin:0 0 6
 .team-sec > h3{font-family:var(--serif);font-size:21px;margin:0 0 6px;color:var(--leaf)}
 .team-sec > p.t-desc{margin:0 0 22px}
 .trip-map{margin:0 0 22px}
+.pin-no{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:2px solid;font-size:11px;font-weight:700;margin-right:4px;vertical-align:1px;cursor:pointer}
 .map-days{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .map-days button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:5px 10px;border-radius:16px;cursor:pointer}
 .map-days i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
@@ -277,6 +278,7 @@ const PLACES = {
   speu:     { n:'캄퐁스프 방과후 교실 · 로컬교회', ll:[11.4530, 104.5210], tbc:true },
   palm:     { n:'팜슈가 빌리지 · 공장', ll:[12.2530, 104.6700], tbc:true, dir:'left', d:'교회에서 걸어서 5분' },
   market:   { n:'프놈펜 시장', ll:[11.5696, 104.9210], tbc:true, d:'어느 시장인지 미정' },
+  mekong:   { n:'메콩강 보트', ll:[11.5700, 104.9300], tbc:true, d:'마무리 식사와 나눔 · 프놈펜 강변(선착장 미정)', dir:'left' },
 };
 // 지도 위에 덧쓰는 한국어 지명 (도시 · 강)
 const KO_LABELS = [
@@ -288,8 +290,29 @@ const ROUTE = [
   { d:'2027-01-18', c:'#C08A2B', stops:['kti','hotel','office'], legs:{ 'kti>hotel':'약 1시간 30분' } },
   { d:'2027-01-19', c:'#2F6B52', stops:['hotel','dangkao','choeungek','palace','canaan'], extra:['tuolsleng'], legs:{ 'hotel>dangkao':'약 1시간' } },
   { d:'2027-01-20', c:'#B3412E', stops:['canaan','speu','palm','canaan'] },
-  { d:'2027-01-21', c:'#3B6EA8', stops:['canaan','market','kti'] },
+  { d:'2027-01-21', c:'#3B6EA8', stops:['canaan','market','mekong','kti'] },
 ];
+// 일정표 줄 ↔ 지도 번호: [일정 날짜, 일정 제목에 들어 있는 말, 지도 날짜, 장소들]
+const ROW_PINS = [
+  ['2027-01-18', '테쵸공항 도착', '2027-01-18', ['kti', 'hotel']],
+  ['2027-01-18', '환영 저녁식사', '2027-01-18', ['office']],
+  ['2027-01-19', '당카우', '2027-01-19', ['dangkao']],
+  ['2027-01-19', '쩡아엑', '2027-01-19', ['choeungek', 'palace']],
+  ['2027-01-19', '캄퐁츠낭 교회로 이동', '2027-01-19', ['canaan']],
+  ['2027-01-20', '캄퐁스프', '2027-01-20', ['speu']],
+  ['2027-01-20', '팜슈가', '2027-01-20', ['palm']],
+  ['2027-01-20', '공동식사', '2027-01-20', ['canaan']],
+  ['2027-01-21', '개인 정비', '2027-01-21', ['canaan']],
+  ['2027-01-21', '시장', '2027-01-21', ['market']],
+  ['2027-01-21', '메콩강 보트', '2027-01-21', ['mekong']],
+  ['2027-01-22', '프놈펜 출발', '2027-01-21', ['kti']],
+];
+function pinBadges(s){
+  const hit = ROW_PINS.find(([d, w]) => d === s.date && String(s.title || '').includes(w)); if (!hit) return '';
+  const r = ROUTE.find(x => x.d === hit[2]); if (!r) return '';
+  return hit[3].map(k => { const i = r.stops.indexOf(k); return i < 0 ? '' :
+    `<span class="pin-no" data-mapday="${r.d}" title="지도에서 보기" style="background:${PLACES[k].tbc ? '#fff' : r.c};border-color:${r.c};color:${PLACES[k].tbc ? r.c : '#fff'}${PLACES[k].tbc ? ';border-style:dashed' : ''}">${i + 1}</span>`; }).join('');
+}
 let MAP = null, MAP_DAY = 'all';
 const shortDay = v => { const d = toDate(v); return d ? `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]})` : esc(v); };
 function mapBox(){
@@ -297,7 +320,7 @@ function mapBox(){
   return `<section class="trip-map"><div class="map-days" role="group" aria-label="지도 날짜">${btn('all', '전체')}${
     ROUTE.map(r => btn(r.d, `<i style="background:${r.c}"></i>${shortDay(r.d)}`)).join('')}</div>
     <div id="map" aria-label="캄보디아 이동 경로 지도"></div>
-    <p class="t-desc map-note">지명과 들르는 곳은 한국어로 표시했습니다(바탕 지도의 옅은 글자는 영문). 핀을 누르면 장소와 구글 지도 링크가 나옵니다. 점선 핀(★)은 정확한 위치를 확인 중인 곳(대략 위치)입니다. 선은 들르는 순서이며 실제 도로와 다릅니다.</p></section>`;
+    <p class="t-desc map-note">지명과 들르는 곳은 한국어로 표시했습니다(바탕 지도의 옅은 글자는 영문). 핀을 누르면 장소와 구글 지도 링크가 나옵니다. 아래 일정표의 번호는 지도의 번호와 같고, 누르면 그날 지도로 올라갑니다. 점선 핀(★)은 정확한 위치를 확인 중인 곳(대략 위치)입니다. 선은 들르는 순서이며 실제 도로와 다릅니다.</p></section>`;
 }
 let LEAFLET = null;
 function loadLeaflet(){
@@ -348,6 +371,7 @@ function drawMap(){
 }
 $('#main').addEventListener('click', e => {
   const b = e.target.closest('[data-mapday]'); if (!b) return;
+  if (b.classList.contains('pin-no')) { e.preventDefault(); const m = document.querySelector('.trip-map'); if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   MAP_DAY = b.dataset.mapday;
   document.querySelectorAll('[data-mapday]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mapday === MAP_DAY));
   drawMap();
@@ -372,7 +396,7 @@ const VIEWS = {
         const day = d ? `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]})` : esc(s.date);
         return `<tr class="${first ? 'first' : ''}${sameDay(d, today) ? ' today' : ''}">
           <td class="d">${first ? day : ''}</td><td class="tm">${esc(s.time)}</td>
-          <td>${s.desc ? `<details><summary>${esc(s.title)}${tag(s)}</summary><div class="t-desc">${linkify(br(s.desc))}</div></details>` : esc(s.title) + tag(s)}</td></tr>`;
+          <td>${s.desc ? `<details><summary>${pinBadges(s)}${esc(s.title)}${tag(s)}</summary><div class="t-desc">${linkify(br(s.desc))}</div></details>` : pinBadges(s) + esc(s.title) + tag(s)}</td></tr>`;
       }).join('')}</tbody></table>`;
     };
     if (!main.length && !team.length) return head('일정', '일정이 정해지면 이곳에 올라옵니다.');
