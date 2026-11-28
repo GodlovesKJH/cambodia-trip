@@ -62,15 +62,9 @@ h2.chapter{font-family:var(--serif);font-size:26px;line-height:1.35;margin:0 0 6
 .sched-tbl .tag{font-size:11px;padding:0 6px}
 
 /* 사전회의 */
-.mt-group{margin:0 0 28px}
-.mt-group h3{font-family:var(--serif);font-size:20px;margin:0 0 10px;color:var(--leaf)}
-.mt{list-style:none;margin:0;padding:0;counter-reset:mt}
-.mt li{padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;margin:0 0 10px}
-.mt li.todo{border-left-color:var(--sugar)}
-.mt li.done{border-left-color:var(--leaf-2);background:var(--wash)}
-.mt b{display:block}
-.mt .ref{display:block;color:var(--muted);font-size:14px;margin-top:4px}
-.mt .dec{display:block;margin-top:8px;font-size:15px;color:var(--leaf);font-weight:600}
+.sched-tbl .dec{display:block;margin-top:2px;color:var(--leaf);font-weight:600}
+.sched-tbl tr.done td{background:var(--wash)}
+.sched-tbl tr.done .d{background:none}
 
 /* 예산 */
 .totals{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:28px}
@@ -271,11 +265,15 @@ const VIEWS = {
     const M = MEETING;
     const cats = [...new Set(M.items.map(i => i.c))];
     const open = M.items.filter(i => !i.d).length;
-    return head('사전회의', `출발 전에 함께 정할 것들입니다${M.date ? ` (${esc(M.date)})` : ''}. 회의에서 정해지면 이곳에 결과를 적어 두겠습니다.`) +
+    return head('사전회의', `출발 전에 함께 정할 것들입니다${M.date ? ` (${esc(M.date)})` : ''}. 회의에서 정해지면 이곳에 결과를 적어 두겠습니다. 안건을 누르면 설명이 펼쳐집니다.`) +
       `<p class="ready">정할 것 <b>${open}개</b> 남음 / ${M.items.length}개</p>` +
-      cats.map(c => `<section class="mt-group"><h3>${esc(c)}</h3><ul class="mt">${
-        M.items.filter(i => i.c === c).map(i => `<li class="${i.d ? 'done' : 'todo'}"><b>${esc(i.t)}${i.d ? '' : '<span class="tag">결정 전</span>'}</b>${i.n ? `<span class="ref">${esc(i.n)}</span>` : ''}${i.d ? `<span class="dec">✓ ${esc(i.d)}</span>` : ''}</li>`).join('')
-      }</ul></section>`).join('');
+      `<table class="sched-tbl"><thead><tr><th>구분</th><th>안건</th></tr></thead><tbody>${cats.map(c =>
+        M.items.filter(i => i.c === c).map((i, k) => {
+          const title = esc(i.t) + (i.d ? '' : '<span class="tag">결정 전</span>');
+          const dec = i.d ? `<span class="dec">✓ ${esc(i.d)}</span>` : '';
+          return `<tr class="${k ? '' : 'first'}${i.d ? ' done' : ''}"><td class="d">${k ? '' : esc(c)}</td>
+            <td>${i.n ? `<details><summary>${title}</summary><div class="t-desc">${esc(i.n)}</div></details>` : title}${dec}</td></tr>`;
+        }).join('')).join('')}</tbody></table>`;
   },
 
   budget(d){
