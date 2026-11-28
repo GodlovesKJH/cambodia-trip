@@ -285,12 +285,12 @@ const KO_LABELS = [
   ['프놈펜', [11.5564, 104.9282], 'city'], ['캄퐁츠낭', [12.3350, 104.6700], 'city'], ['캄퐁스프', [11.3750, 104.5206], 'city'],
   ['따크마우', [11.4833, 104.9500]], ['우동', [11.8300, 104.7400]], ['톤레삽강', [11.9500, 104.8600], 'river'], ['메콩강', [11.7500, 105.0300], 'river'],
 ];
-// 날짜별 동선(순서대로 선으로 이음). legs: 구간 이동 시간(아는 것만). extra: 선 없이 표시만
+// 날짜별 동선(순서대로 선으로 이음). legs: 구간 이동 시간 — 「(추정)」은 OSRM 도로 경로 운전 시간 × 2(현지 교통 보정, 일정표의 공항→호텔 1시간 30분 · 호텔→당카우 1시간 기준), 10분 단위 반올림. 위치 확정 후 다시 계산. extra: 선 없이 표시만
 const ROUTE = [
-  { d:'2027-01-18', c:'#C08A2B', stops:['kti','hotel','office'], legs:{ 'kti>hotel':'약 1시간 30분' } },
-  { d:'2027-01-19', c:'#2F6B52', stops:['hotel','dangkao','choeungek','palace','canaan'], extra:['tuolsleng'], legs:{ 'hotel>dangkao':'약 1시간' } },
-  { d:'2027-01-20', c:'#B3412E', stops:['canaan','speu','palm','canaan'] },
-  { d:'2027-01-21', c:'#3B6EA8', stops:['canaan','market','mekong','kti'] },
+  { d:'2027-01-18', c:'#C08A2B', stops:['kti','hotel','office'], legs:{ 'kti>hotel':'약 1시간 30분', 'hotel>office':'약 10분 (추정)' } },
+  { d:'2027-01-19', c:'#2F6B52', stops:['hotel','dangkao','choeungek','palace','canaan'], extra:['tuolsleng'], legs:{ 'hotel>dangkao':'약 1시간', 'dangkao>choeungek':'약 30분 (추정)', 'choeungek>palace':'약 30분 (추정)', 'palace>canaan':'약 2시간 20분 (추정)' } },
+  { d:'2027-01-20', c:'#B3412E', stops:['canaan','speu','palm','canaan'] , legs:{ 'canaan>speu':'약 3시간 (추정)', 'speu>palm':'약 2시간 50분 (추정)', 'palm>canaan':'약 10분 (추정)' } },
+  { d:'2027-01-21', c:'#3B6EA8', stops:['canaan','market','mekong','kti'] , legs:{ 'canaan>market':'약 2시간 20분 (추정)', 'market>mekong':'약 10분 (추정)', 'mekong>kti':'약 1시간 (추정)' } },
 ];
 // 일정표 줄 ↔ 지도 번호: [일정 날짜, 일정 제목에 들어 있는 말, 지도 날짜, 장소들]
 const ROW_PINS = [
@@ -320,7 +320,7 @@ function mapBox(){
   return `<section class="trip-map"><div class="map-days" role="group" aria-label="지도 날짜">${btn('all', '전체')}${
     ROUTE.map(r => btn(r.d, `<i style="background:${r.c}"></i>${shortDay(r.d)}`)).join('')}</div>
     <div id="map" aria-label="캄보디아 이동 경로 지도"></div>
-    <p class="t-desc map-note">지명과 들르는 곳은 한국어로 표시했습니다(바탕 지도의 옅은 글자는 영문). 핀을 누르면 장소와 구글 지도 링크가 나옵니다. 아래 일정표의 번호는 지도의 번호와 같고, 누르면 그날 지도로 올라갑니다. 점선 핀(★)은 정확한 위치를 확인 중인 곳(대략 위치)입니다. 선은 들르는 순서이며 실제 도로와 다릅니다.</p></section>`;
+    <p class="t-desc map-note">지명과 들르는 곳은 한국어로 표시했습니다(바탕 지도의 옅은 글자는 영문). 핀을 누르면 장소와 구글 지도 링크가 나옵니다. 아래 일정표의 번호는 지도의 번호와 같고, 누르면 그날 지도로 올라갑니다. 점선 핀(★)은 정확한 위치를 확인 중인 곳(대략 위치)입니다. 선은 들르는 순서이며 실제 도로와 다릅니다. 「(추정)」 이동 시간은 도로 거리로 계산한 대략치로, 위치가 확인되면 다시 고칩니다.</p></section>`;
 }
 let LEAFLET = null;
 function loadLeaflet(){
@@ -351,10 +351,12 @@ function drawMap(){
   days.forEach(r => {
     const lls = r.stops.map(k => PLACES[k].ll);
     L.polyline(lls, { color: r.c, weight: 4, opacity: .85, dashArray: MAP_DAY === 'all' ? '6 6' : null }).addTo(MAP);
-    r.stops.forEach((k, i) => { if (i && r.legs && r.legs[r.stops[i - 1] + '>' + k]) {
-      const a = PLACES[r.stops[i - 1]].ll, b = PLACES[k].ll;
-      L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { icon: L.divIcon({ className: 'leg', html: `<span>${r.legs[r.stops[i - 1] + '>' + k]}</span>`, iconSize: null }), interactive: false }).addTo(MAP);
-    } });
+    const placed = {};
+    r.stops.forEach((k, i) => { const t = i && r.legs && r.legs[r.stops[i - 1] + '>' + k]; if (!t || MAP_DAY === 'all' || /^약 10분/.test(t)) return;   // 전체 보기에서는 시간 생략   // 10분 안팎 짧은 구간은 생략(겹침 방지)
+      const a = PLACES[r.stops[i - 1]].ll, b = PLACES[k].ll, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const key = m.map(v => v.toFixed(1)).join(), n = placed[key] = (placed[key] || 0) + 1;   // 같은 길을 오가면 아래로 비켜 씀
+      L.marker(m, { icon: L.divIcon({ className: 'leg', html: `<span style="margin-top:${(n - 1) * 20}px">${t}</span>`, iconSize: null }), interactive: false }).addTo(MAP);
+    });
     const list = r.stops.concat(r.extra || []);
     list.forEach((k, i) => {
       const p = PLACES[k], key = r.d + k; if (seen[key]) return; seen[key] = 1;
