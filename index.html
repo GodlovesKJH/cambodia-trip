@@ -79,6 +79,18 @@ h2.chapter{font-family:var(--serif);font-size:26px;line-height:1.35;margin:0 0 6
 .per-note{margin:-16px 0 18px;font-size:13px}
 .cat .row.sub .num{font-size:13px;color:var(--sugar-ink)}
 .cat{padding:13px 0;border-bottom:1px solid var(--line)}
+.bud-tbl{font-size:13px}
+.bud-tbl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bud-tbl td:first-child{padding-left:0}
+.bud-tbl small{color:var(--muted);font-weight:400}
+.bud-tbl .muted{color:var(--muted)}
+.bud-tbl tr.ext td{background:var(--wash)}
+.bud-tbl tr.sum td{font-weight:700;border-top:2px solid var(--line)}
+.bud-tbl tr.air td{color:var(--muted)}
+.bud-tbl .kind{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:10px;white-space:nowrap}
+.bud-tbl .k-c{background:var(--sugar-soft);color:var(--sugar-ink)}
+.bud-tbl .k-t{background:var(--leaf);color:#fff}
+.bud-tbl .k-s{border:1px solid var(--line);color:var(--muted)}
 .cat .row{display:flex;justify-content:space-between;gap:12px}
 .cat .num{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;text-align:right}
 .cat .num b{color:var(--ink);font-weight:600}
@@ -296,22 +308,28 @@ const VIEWS = {
     const fee = (b.totalPlan || 0) - (air ? air.plan : 0) - extPlan;
     const left = fee - (b.totalUsed || 0);
     const usedPer = b.perPerson || per(b.totalUsed);
-    const cats = all.filter(c => c.name !== AIR && !String(c.name).startsWith('태국팀')).map(c => {
-      const pct = c.plan ? Math.min(c.used / c.plan, 1) * 100 : 0;
-      return `<div class="cat"><div class="row"><span>${esc(c.name)}</span>
-        <span class="num"><b>${won(c.used)}</b>${c.plan ? ` / ${won(c.plan)}` : ''}</span></div>
-        ${c.plan && n ? `<div class="row sub"><span></span><span class="num">1인 ${won(per(c.plan))}</span></div>` : ''}
-        ${c.plan ? `<div class="bar"><i class="${c.used > c.plan ? 'over' : ''}" style="width:${pct}%"></i></div>` : ''}
-        ${c.memo ? `<div class="t-desc">${esc(c.memo)}</div>` : ''}</div>`;
-    }).join('');
-    const airRow = air ? `<div class="cat"><div class="row"><span>${esc(air.name)}<span class="tag">각자 결제</span></span>
-        <span class="num"><b>${won(air.plan)}</b></span></div>
-        ${n ? `<div class="row sub"><span></span><span class="num">1인 ${won(per(air.plan))}</span></div>` : ''}
-        ${air.memo ? `<div class="t-desc">${esc(air.memo)}</div>` : ''}</div>` : '';
-    const extRow = ext.length ? `<div class="cat"><div class="row"><span>${esc(ext[0].name)}<span class="tag">태국팀만</span></span>
-        <span class="num"><b>${won(extPlan)}</b></span></div>
-        <div class="row sub"><span></span><span class="num">1인 ${won(Math.round(extPlan / TN))}</span></div>
-        <div class="t-desc">태국팀 4명만 더 내는 연장 비용(1/21(목)~25(월))입니다. 캄보디아 추가 4박 숙박(1인 84,000원)과 차량(기사 포함) 등이며, 숙박 외 금액은 잠정입니다. 공통회비에는 들어 있지 않습니다.</div></div>` : '';
+    // 예산표: 항목마다 공통회비(7명) / 태국팀(4명) / 각자 결제 구분, 안성팀 · 태국팀 1인 금액
+    const isExt = c => String(c.name).startsWith('태국팀');
+    const base = c => isExt(c) ? String(c.name).replace(/^태국팀\s*[·:]?\s*/, '') : c.name;
+    const common = all.filter(c => c.name !== AIR && !isExt(c));
+    const rows = [];
+    common.forEach(c => {
+      rows.push({ c, kind: '공통', a: per(c.plan), t: per(c.plan) });
+      ext.filter(e => base(e) === c.name).forEach(e => rows.push({ c: e, kind: '태국팀', a: 0, t: Math.round(e.plan / TN) }));
+    });
+    ext.filter(e => !common.some(c => c.name === base(e))).forEach(e => rows.push({ c: e, kind: '태국팀', a: 0, t: Math.round(e.plan / TN) }));
+    const sumA = per(fee), sumT = per(fee) + Math.round(extPlan / TN);
+    const num = v => Math.round(Number(v) || 0).toLocaleString('ko-KR');
+    const cell = v => v ? num(v) : '<span class="muted">—</span>';
+    const label = r => { const nm = esc(r.kind === '태국팀' ? base(r.c) : r.c.name) + (r.kind === '태국팀' ? ' <small>(연장)</small>' : '');
+      return r.c.memo ? `<details><summary>${nm}</summary><div class="t-desc">${esc(r.c.memo)}</div></details>` : nm; };
+    const kindTag = k => `<span class="kind ${k === '공통' ? 'k-c' : k === '태국팀' ? 'k-t' : 'k-s'}">${k === '공통' ? '공통' : k === '태국팀' ? '태국팀' : '각자'}</span>`;
+    const table = `<table class="sched-tbl bud-tbl"><thead><tr><th>항목</th><th>구분</th><th class="r">계획(원)</th><th class="r">안성팀<br>1인</th><th class="r">태국팀<br>1인</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="${r.kind === '태국팀' ? 'ext' : ''}"><td>${label(r)}</td><td>${kindTag(r.kind)}</td><td class="r">${num(r.c.plan)}</td><td class="r">${cell(r.a)}</td><td class="r">${cell(r.t)}</td></tr>`).join('')}
+      <tr class="sum"><td>회비 합계</td><td></td><td class="r">${num(fee + extPlan)}</td><td class="r">${num(sumA)}</td><td class="r">${num(sumT)}</td></tr>
+      ${air ? `<tr class="air"><td>${label({ c: air, kind: '각자' })}</td><td>${kindTag('각자')}</td><td class="r">${num(air.plan)}</td><td class="r">${cell(per(air.plan))}</td><td class="r">${cell(per(air.plan))}</td></tr>` : ''}
+      </tbody></table>
+      <p class="t-desc">안성팀: 박용규 · 정해란 · 김병균 / 태국팀: 한상욱 · 이신일 · 김재환 · 한은희. 금액 단위는 원. 「공통」은 ${n}명이 똑같이 나누고, 「태국팀」(연장)은 태국팀 ${TN}명만 나눕니다. 항공권은 회비에 들어가지 않고 각자 결제합니다(1인 금액은 잠정). 항목을 누르면 설명이 펼쳐집니다.</p>`;
     return head('예산', '모든 비용은 개인 부담입니다. 현지 비용은 회비로 미리 걷어 함께 쓰고, 답사 후 정산해 남으면 돌려드리고 모자라면 더 걷습니다. 항공권은 각자 결제합니다.') +
       `<div class="totals">
         <div class="hi wide"><small>1인 공통회비 · 7명 모두${n ? '' : ''}</small><strong>${approx(per(fee))}</strong></div>
@@ -323,7 +341,7 @@ const VIEWS = {
         <div><small>1인당 사용</small><strong>${won(usedPer)}</strong></div>
         <div class="wide"><small>남은 회비</small><strong>${won(left)}</strong></div>
       </div>
-      ${n ? `<p class="t-desc per-note">공통회비는 현지 비용을 ${n}명이 똑같이 나눈 금액(계산상 ${won(per(fee))})을 5만 원 단위로 올려 걷습니다. 답사 후 정산해 남으면 돌려드립니다. 1인 총 부담액(계산상 ${won(per((b.totalPlan || 0) - extPlan))})은 항공권을 포함한 금액입니다. 태국팀은 공통회비에 연장 비용(위 '태국팀 추가')을 더해 냅니다. 인원이 바뀌면 자동으로 다시 계산됩니다.</p>` : ''}${cats}${extRow}${airRow}`;
+      ${n ? `<p class="t-desc per-note">공통회비는 현지 비용을 ${n}명이 똑같이 나눈 금액(계산상 ${won(per(fee))})을 5만 원 단위로 올려 걷습니다. 답사 후 정산해 남으면 돌려드립니다. 1인 총 부담액(계산상 ${won(per((b.totalPlan || 0) - extPlan))})은 항공권을 포함한 금액입니다. 태국팀은 공통회비에 연장 비용(위 '태국팀 추가')을 더해 냅니다. 인원이 바뀌면 자동으로 다시 계산됩니다.</p>` : ''}${table}`;
   },
 
   people(d){
