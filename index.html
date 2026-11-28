@@ -58,6 +58,11 @@ h2.chapter{font-family:var(--serif);font-size:26px;line-height:1.35;margin:0 0 6
 #map{height:340px;border:1px solid var(--line);border-radius:10px;background:var(--wash);z-index:0}
 .map-note{font-size:12px;margin:6px 0 0}
 .pin span{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:2px solid;font-size:12px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.ko-lbl span{display:inline-block;white-space:nowrap;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:#3a3f3c;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.ko-lbl.city span{font-size:14px;font-weight:800;color:#1D2420}
+.ko-lbl.river span{color:#2f6fa8;font-style:italic;font-weight:500}
+.leaflet-tooltip.pin-lbl{font-size:12px;font-weight:700;padding:1px 5px;border-radius:6px;box-shadow:none;border:1px solid var(--line)}
+.leaflet-tooltip.pin-lbl::before{display:none}
 .leg span{display:inline-block;white-space:nowrap;font-size:11px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:8px;padding:0 5px;transform:translate(-50%,-50%)}
 .sched-tbl{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;margin:0 0 6px}
 .sched-tbl th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:0 6px 6px;border-bottom:2px solid var(--line)}
@@ -270,9 +275,14 @@ const PLACES = {
   tuolsleng:{ n:'뚜올슬랭 박물관', ll:[11.5494, 104.9178], d:'왕궁 또는 뚜올슬랭 박물관 중 한 곳' },
   canaan:   { n:'캄퐁츠낭 가나안교회 · 헤세드 생산센터', ll:[12.2500, 104.6670], tbc:true, d:'1/19(화)~20(수) 교회 숙박' },
   speu:     { n:'캄퐁스프 방과후 교실 · 로컬교회', ll:[11.4530, 104.5210], tbc:true },
-  palm:     { n:'팜슈가 빌리지 · 공장', ll:[12.2530, 104.6700], tbc:true, d:'교회에서 걸어서 5분' },
+  palm:     { n:'팜슈가 빌리지 · 공장', ll:[12.2530, 104.6700], tbc:true, dir:'left', d:'교회에서 걸어서 5분' },
   market:   { n:'프놈펜 시장', ll:[11.5696, 104.9210], tbc:true, d:'어느 시장인지 미정' },
 };
+// 지도 위에 덧쓰는 한국어 지명 (도시 · 강)
+const KO_LABELS = [
+  ['프놈펜', [11.5564, 104.9282], 'city'], ['캄퐁츠낭', [12.3350, 104.6700], 'city'], ['캄퐁스프', [11.3750, 104.5206], 'city'],
+  ['따크마우', [11.4833, 104.9500]], ['우동', [11.8300, 104.7400]], ['톤레삽강', [11.9500, 104.8600], 'river'], ['메콩강', [11.7500, 105.0300], 'river'],
+];
 // 날짜별 동선(순서대로 선으로 이음). legs: 구간 이동 시간(아는 것만). extra: 선 없이 표시만
 const ROUTE = [
   { d:'2027-01-18', c:'#C08A2B', stops:['kti','hotel','office'], legs:{ 'kti>hotel':'약 1시간 30분' } },
@@ -287,7 +297,7 @@ function mapBox(){
   return `<section class="trip-map"><div class="map-days" role="group" aria-label="지도 날짜">${btn('all', '전체')}${
     ROUTE.map(r => btn(r.d, `<i style="background:${r.c}"></i>${shortDay(r.d)}`)).join('')}</div>
     <div id="map" aria-label="캄보디아 이동 경로 지도"></div>
-    <p class="t-desc map-note">핀을 누르면 장소와 구글 지도 링크가 나옵니다. 점선 핀(★)은 정확한 위치를 확인 중인 곳(대략 위치)입니다. 선은 들르는 순서이며 실제 도로와 다릅니다.</p></section>`;
+    <p class="t-desc map-note">지명과 들르는 곳은 한국어로 표시했습니다(바탕 지도의 옅은 글자는 영문). 핀을 누르면 장소와 구글 지도 링크가 나옵니다. 점선 핀(★)은 정확한 위치를 확인 중인 곳(대략 위치)입니다. 선은 들르는 순서이며 실제 도로와 다릅니다.</p></section>`;
 }
 let LEAFLET = null;
 function loadLeaflet(){
@@ -309,7 +319,9 @@ function drawMap(){
   const el = document.getElementById('map'); if (!el || !window.L) return;
   if (MAP) { MAP.remove(); MAP = null; }
   MAP = L.map(el, { scrollWheelZoom: false, tap: true });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(MAP);
+  // 바탕 지도: 글자 거의 없는 연회색 지도(Esri Light Gray Base, 크메르 문자 없음) — 지명은 아래에서 한국어로 덧씀
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(MAP);
+  KO_LABELS.forEach(([t, ll, cls]) => L.marker(ll, { icon: L.divIcon({ className: 'ko-lbl' + (cls ? ' ' + cls : ''), html: `<span>${t}</span>`, iconSize: null }), interactive: false, keyboard: false }).addTo(MAP));
   const days = MAP_DAY === 'all' ? ROUTE : ROUTE.filter(r => r.d === MAP_DAY);
   const gmap = ll => `https://www.google.com/maps/search/?api=1&query=${ll[0]},${ll[1]}`;
   const pts = [], seen = {};
@@ -326,7 +338,9 @@ function drawMap(){
       const order = r.stops.indexOf(k), label = MAP_DAY === 'all' ? '' : (order >= 0 ? order + 1 : '·');
       const icon = L.divIcon({ className: 'pin', iconSize: [26, 26], iconAnchor: [13, 13],
         html: `<span style="background:${p.tbc ? '#fff' : r.c};border-color:${r.c};color:${p.tbc ? r.c : '#fff'}${p.tbc ? ';border-style:dashed' : ''}">${label}</span>` });
-      L.marker(p.ll, { icon }).addTo(MAP).bindPopup(`<b>${esc(p.n)}</b>${p.tbc ? ' <small>★ 위치 확인 중</small>' : ''}<br><small>${shortDay(r.d)}${p.d ? ' · ' + esc(p.d) : ''}</small><br><a href="${gmap(p.ll)}" target="_blank" rel="noopener">구글 지도에서 열기 ↗</a>`);
+      const mk = L.marker(p.ll, { icon }).addTo(MAP);
+      if (MAP_DAY !== 'all') mk.bindTooltip(p.n.replace(/\s*\(.*\)$/, '').split(' · ')[0], { permanent: true, direction: (p.dir || (i % 2 ? 'left' : 'right')), offset: [(p.dir || (i % 2 ? 'left' : 'right')) === 'left' ? -12 : 12, 0], className: 'pin-lbl' });
+      mk.bindPopup(`<b>${esc(p.n)}</b>${p.tbc ? ' <small>★ 위치 확인 중</small>' : ''}<br><small>${shortDay(r.d)}${p.d ? ' · ' + esc(p.d) : ''}</small><br><a href="${gmap(p.ll)}" target="_blank" rel="noopener">구글 지도에서 열기 ↗</a>`);
       pts.push(p.ll);
     });
   });
