@@ -189,6 +189,8 @@ let DATA = null, DEMO = false;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const br = s => esc(s).replace(/\n/g, '<br>');
+// 설명 칸의 [글자](https://주소) → 누르는 링크 (일정표의 예약 영수증 등). 주소는 https만 허용
+const linkify = h => h.replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)<"]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`);
 const won = n => Math.round(Number(n) || 0).toLocaleString('ko-KR') + '원';
 // 걷는 회비 안내용: 5만 원 단위로 올림 (예: 285,857원 → 약 30만 원)
 const approx = n => { const v = Math.ceil((Number(n) || 0) / 50000) * 50000; return v ? `약 ${(v / 10000).toLocaleString('ko-KR')}만 원` : '0원'; };
@@ -252,7 +254,7 @@ const VIEWS = {
         const day = d ? `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]})` : esc(s.date);
         return `<tr class="${first ? 'first' : ''}${sameDay(d, today) ? ' today' : ''}">
           <td class="d">${first ? day : ''}</td><td class="tm">${esc(s.time)}</td>
-          <td>${s.desc ? `<details><summary>${esc(s.title)}${tag(s)}</summary><div class="t-desc">${br(s.desc)}</div></details>` : esc(s.title) + tag(s)}</td></tr>`;
+          <td>${s.desc ? `<details><summary>${esc(s.title)}${tag(s)}</summary><div class="t-desc">${linkify(br(s.desc))}</div></details>` : esc(s.title) + tag(s)}</td></tr>`;
       }).join('')}</tbody></table>`;
     };
     if (!main.length && !team.length) return head('일정', '일정이 정해지면 이곳에 올라옵니다.');
