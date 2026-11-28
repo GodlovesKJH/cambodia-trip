@@ -50,6 +50,15 @@ h2.chapter{font-family:var(--serif);font-size:26px;line-height:1.35;margin:0 0 6
 .team-sec{margin-top:40px;padding-top:26px;border-top:2px solid var(--line)}
 .team-sec > h3{font-family:var(--serif);font-size:21px;margin:0 0 6px;color:var(--leaf)}
 .team-sec > p.t-desc{margin:0 0 22px}
+.trip-map{margin:0 0 22px}
+.map-days{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.map-days button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:5px 10px;border-radius:16px;cursor:pointer}
+.map-days i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.map-days button[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff;font-weight:600}
+#map{height:340px;border:1px solid var(--line);border-radius:10px;background:var(--wash);z-index:0}
+.map-note{font-size:12px;margin:6px 0 0}
+.pin span{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:2px solid;font-size:12px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.leg span{display:inline-block;white-space:nowrap;font-size:11px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:8px;padding:0 5px;transform:translate(-50%,-50%)}
 .sched-tbl{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;margin:0 0 6px}
 .sched-tbl th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:0 6px 6px;border-bottom:2px solid var(--line)}
 .sched-tbl td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -249,6 +258,87 @@ function renderTabs(){
   });
 }
 
+/* ---------- 이동 지도 (일정 탭 위) ---------- */
+// 장소 좌표. tbc: 정확한 위치 확인 중(대략 위치) — 선교사님께 구글 지도 위치를 받으면 ll만 고치고 tbc를 지움
+const PLACES = {
+  kti:      { n:'테쵸 국제공항 (KTI)', ll:[11.3629, 104.9166] },
+  hotel:    { n:'TK 뷰 호텔 아파트먼트', ll:[11.5810, 104.8985], d:'1/18(월) 숙소 · 프놈펜 뚜얼꼭' },
+  office:   { n:'선교사님 가정 · 사무실 (센속)', ll:[11.5946862, 104.8869493], d:'환영 저녁식사 · 선교사님 가정 만남' },
+  dangkao:  { n:'당카우 마을', ll:[11.4800, 104.8300], tbc:true, d:'후원 마을 방문' },
+  choeungek:{ n:'쩡아엑 추모 유적지', ll:[11.4843, 104.9020] },
+  palace:   { n:'왕궁', ll:[11.5637, 104.9310], d:'왕궁 또는 뚜올슬랭 박물관 중 한 곳' },
+  tuolsleng:{ n:'뚜올슬랭 박물관', ll:[11.5494, 104.9178], d:'왕궁 또는 뚜올슬랭 박물관 중 한 곳' },
+  canaan:   { n:'캄퐁츠낭 가나안교회 · 헤세드 생산센터', ll:[12.2500, 104.6670], tbc:true, d:'1/19(화)~20(수) 교회 숙박' },
+  speu:     { n:'캄퐁스프 방과후 교실 · 로컬교회', ll:[11.4530, 104.5210], tbc:true },
+  palm:     { n:'팜슈가 빌리지 · 공장', ll:[12.2530, 104.6700], tbc:true, d:'교회에서 걸어서 5분' },
+  market:   { n:'프놈펜 시장', ll:[11.5696, 104.9210], tbc:true, d:'어느 시장인지 미정' },
+};
+// 날짜별 동선(순서대로 선으로 이음). legs: 구간 이동 시간(아는 것만). extra: 선 없이 표시만
+const ROUTE = [
+  { d:'2027-01-18', c:'#C08A2B', stops:['kti','hotel','office'], legs:{ 'kti>hotel':'약 1시간 30분' } },
+  { d:'2027-01-19', c:'#2F6B52', stops:['hotel','dangkao','choeungek','palace','canaan'], extra:['tuolsleng'], legs:{ 'hotel>dangkao':'약 1시간' } },
+  { d:'2027-01-20', c:'#B3412E', stops:['canaan','speu','palm','canaan'] },
+  { d:'2027-01-21', c:'#3B6EA8', stops:['canaan','market','kti'] },
+];
+let MAP = null, MAP_DAY = 'all';
+const shortDay = v => { const d = toDate(v); return d ? `${d.getMonth()+1}/${d.getDate()}(${WEEK[d.getDay()]})` : esc(v); };
+function mapBox(){
+  const btn = (k, t) => `<button type="button" data-mapday="${k}" aria-pressed="${MAP_DAY === k}">${t}</button>`;
+  return `<section class="trip-map"><div class="map-days" role="group" aria-label="지도 날짜">${btn('all', '전체')}${
+    ROUTE.map(r => btn(r.d, `<i style="background:${r.c}"></i>${shortDay(r.d)}`)).join('')}</div>
+    <div id="map" aria-label="캄보디아 이동 경로 지도"></div>
+    <p class="t-desc map-note">핀을 누르면 장소와 구글 지도 링크가 나옵니다. 점선 핀(★)은 정확한 위치를 확인 중인 곳(대략 위치)입니다. 선은 들르는 순서이며 실제 도로와 다릅니다.</p></section>`;
+}
+let LEAFLET = null;
+function loadLeaflet(){
+  if (window.L) return Promise.resolve();
+  if (LEAFLET) return LEAFLET;
+  LEAFLET = new Promise((ok, no) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet';
+    css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    js.onload = ok; js.onerror = no; document.head.appendChild(js);
+  });
+  return LEAFLET;
+}
+function setupMap(){
+  const el = document.getElementById('map'); if (!el) return;
+  loadLeaflet().then(drawMap).catch(() => { el.innerHTML = '<p class="t-desc" style="padding:12px">지도를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</p>'; });
+}
+function drawMap(){
+  const el = document.getElementById('map'); if (!el || !window.L) return;
+  if (MAP) { MAP.remove(); MAP = null; }
+  MAP = L.map(el, { scrollWheelZoom: false, tap: true });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(MAP);
+  const days = MAP_DAY === 'all' ? ROUTE : ROUTE.filter(r => r.d === MAP_DAY);
+  const gmap = ll => `https://www.google.com/maps/search/?api=1&query=${ll[0]},${ll[1]}`;
+  const pts = [], seen = {};
+  days.forEach(r => {
+    const lls = r.stops.map(k => PLACES[k].ll);
+    L.polyline(lls, { color: r.c, weight: 4, opacity: .85, dashArray: MAP_DAY === 'all' ? '6 6' : null }).addTo(MAP);
+    r.stops.forEach((k, i) => { if (i && r.legs && r.legs[r.stops[i - 1] + '>' + k]) {
+      const a = PLACES[r.stops[i - 1]].ll, b = PLACES[k].ll;
+      L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { icon: L.divIcon({ className: 'leg', html: `<span>${r.legs[r.stops[i - 1] + '>' + k]}</span>`, iconSize: null }), interactive: false }).addTo(MAP);
+    } });
+    const list = r.stops.concat(r.extra || []);
+    list.forEach((k, i) => {
+      const p = PLACES[k], key = r.d + k; if (seen[key]) return; seen[key] = 1;
+      const order = r.stops.indexOf(k), label = MAP_DAY === 'all' ? '' : (order >= 0 ? order + 1 : '·');
+      const icon = L.divIcon({ className: 'pin', iconSize: [26, 26], iconAnchor: [13, 13],
+        html: `<span style="background:${p.tbc ? '#fff' : r.c};border-color:${r.c};color:${p.tbc ? r.c : '#fff'}${p.tbc ? ';border-style:dashed' : ''}">${label}</span>` });
+      L.marker(p.ll, { icon }).addTo(MAP).bindPopup(`<b>${esc(p.n)}</b>${p.tbc ? ' <small>★ 위치 확인 중</small>' : ''}<br><small>${shortDay(r.d)}${p.d ? ' · ' + esc(p.d) : ''}</small><br><a href="${gmap(p.ll)}" target="_blank" rel="noopener">구글 지도에서 열기 ↗</a>`);
+      pts.push(p.ll);
+    });
+  });
+  MAP.fitBounds(pts, { padding: [24, 24] });
+}
+$('#main').addEventListener('click', e => {
+  const b = e.target.closest('[data-mapday]'); if (!b) return;
+  MAP_DAY = b.dataset.mapday;
+  document.querySelectorAll('[data-mapday]').forEach(x => x.setAttribute('aria-pressed', x.dataset.mapday === MAP_DAY));
+  drawMap();
+});
+
 /* ---------- 화면들 ---------- */
 const VIEWS = {
   schedule(d){
@@ -272,7 +362,7 @@ const VIEWS = {
       }).join('')}</tbody></table>`;
     };
     if (!main.length && !team.length) return head('일정', '일정이 정해지면 이곳에 올라옵니다.');
-    return head('일정', '현지 사정에 따라 바뀔 수 있습니다. 바뀌면 이 화면에 바로 반영됩니다. 일정을 누르면 설명이 펼쳐집니다.') + table(main) +
+    return head('일정', '현지 사정에 따라 바뀔 수 있습니다. 바뀌면 이 화면에 바로 반영됩니다. 일정을 누르면 설명이 펼쳐집니다.') + mapBox() + table(main) +
       (team.length ? `<section class="team-sec" id="team">
         <h3>태국팀 일정</h3>
         <p class="t-desc">태국팀은 안성팀을 배웅한 뒤 캄보디아에 더 머물고, 태국을 거쳐 1월 29일(금)에 귀국합니다. 1월 18일(월) 출국편은 안성팀(박용규 · 정해란 · 김병균)과 같습니다. 1월 25일(월)부터는 한국에서 따로 온 김애란 · 박주호가 태국 일정을 함께합니다.</p>
@@ -462,6 +552,7 @@ function render(){
   if (!DATA) return;
   renderCover();
   $('#main').innerHTML = VIEWS[id](DATA);
+  if (id === 'schedule') setupMap();
   const coverH = $('#cover').offsetHeight;
   if (window.scrollY > coverH) window.scrollTo(0, coverH);
   const active = document.querySelector('#tabs button[aria-selected="true"]');
