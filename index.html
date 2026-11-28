@@ -168,6 +168,8 @@ h2.chapter{font-family:var(--serif);font-size:26px;line-height:1.35;margin:0 0 6
 .song img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--sugar-soft)}
 .song b{display:block;padding:12px 14px 2px;color:var(--leaf);font-size:17px}
 .song span{display:block;padding:0 14px 13px;color:var(--muted);font-size:14px}
+.lyrics{margin:-4px 0 14px}
+.lyrics b{color:var(--leaf);margin-right:6px}
 .tips{list-style:none;margin:0;padding:0}
 .tips li{padding:11px 0;border-bottom:1px solid var(--line)}
 .tips b{display:block}
@@ -553,7 +555,7 @@ const VIEWS = {
       ['l-words', '생활 캄보디아어', '한글 발음은 가깝게 적은 것입니다. 현지에서 선교사님께 한 번 들어 보세요.',
         `<div class="phrases">${L.words.map(w => `<div class="phrase${w.wide ? ' wide' : ''}"><small>${esc(w.ko)}</small><b>${esc(w.say)}</b><span class="km" lang="km">${esc(w.km)}</span>${w.note ? `<span class="note">${esc(w.note)}</span>` : ''}</div>`).join('')}</div><p>${more(L.wordsMore)}</p>`],
       ['l-song', '함께 부를 찬양', '가나안교회 교인들도 알고 부르는 찬양입니다. 현지에서 크메르어로 함께 부를 수 있도록 출발 전에 여러 번 들어 귀에 익혀 주세요.',
-        `<a class="song" href="${esc(L.song.url)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(L.song.id)}/hqdefault.jpg" alt="" loading="lazy"><b>${esc(L.song.t)}</b><span>${esc(L.song.d)}</span></a><ul class="tips">${L.song.tips.map(m => `<li><b>${esc(m.t)}</b><span>${esc(m.d)}</span></li>`).join('')}</ul><p>${more(L.song.more)}</p>`],
+        `<a class="song" href="${esc(L.song.url)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(L.song.id)}/hqdefault.jpg" alt="" loading="lazy"><b>${esc(L.song.t)}</b><span>${esc(L.song.d)}</span></a>${L.song.lyrics ? `<p class="lyrics"><b>가사(발음)</b> ${more(L.song.lyrics)}</p>` : ''}<ul class="tips">${L.song.tips.map(m => `<li><b>${esc(m.t)}</b><span>${esc(m.d)}</span></li>`).join('')}</ul><p>${more(L.song.more)}</p>`],
       ['l-manners', '예절과 생활 팁', '작은 배려가 현지 분들께 큰 존중으로 전해집니다.',
         `<ul class="tips">${L.manners.map(m => `<li><b>${esc(m.t)}</b><span>${esc(m.d)}</span></li>`).join('')}</ul>`],
     ];
@@ -742,6 +744,8 @@ const LEARN = {
     url: 'https://www.youtube.com/watch?v=8ODn35An98c',
     t: '은혜 · 크메르어판 (손경민)',
     d: '유튜브에서 듣기 ↗ · 화면에 가사의 한글 발음이 함께 나옵니다.',
+    // 가사(발음) 이미지 — 드라이브 답사 폴더 (사용자 제공, 2026-11-29)
+    lyrics: [['1절 및 후렴', 'https://drive.google.com/file/d/1zmnwAkljP55kZgs9572Du0loC9j_-UDz/view'], ['2절 및 후렴', 'https://drive.google.com/file/d/1zbWokf8QKqC_Zua_qv0lN-BiRXzeuZVf/view']],
     tips: [
       { t:'가사를 휴대폰에 담아 두려면', d:'영상을 멈추고 가사가 나오는 화면을 캡처해 사진첩에 모아 두세요. 현장에서는 인터넷이 약할 수 있습니다.' },
       { t:'익히는 순서', d:'먼저 우리말 「은혜」를 떠올리며 끝까지 듣고, 그다음 한글 발음을 보며 한 줄씩 따라 부릅니다.' },
