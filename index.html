@@ -300,18 +300,22 @@ const VIEWS = {
     const per = v => n ? Math.round((Number(v) || 0) / n) : 0;
     const AIR = '항공권';
     const all = b.categories || [];
+    // 각자 결제 항목: 항공권 + 이름이 '각자'로 시작하는 항목(e비자 · 유심 등) — 전체 부담액에는 넣고 회비로는 걷지 않음
+    const isSelf = c => c.name === AIR || String(c.name).startsWith('각자');
+    const self = all.filter(isSelf);
+    const selfPlan = self.reduce((a, c) => a + c.plan, 0);
     const air = all.find(c => c.name === AIR);
     // '태국팀'으로 시작하는 항목은 태국팀(4명)만 더 내는 비용 — 공통회비(7명)와 따로 계산
     const ext = all.filter(c => String(c.name).startsWith('태국팀'));
     const extPlan = ext.reduce((a, c) => a + c.plan, 0);
     const TN = 4;
-    const fee = (b.totalPlan || 0) - (air ? air.plan : 0) - extPlan;
+    const fee = (b.totalPlan || 0) - selfPlan - extPlan;
     const left = fee - (b.totalUsed || 0);
     const usedPer = b.perPerson || per(b.totalUsed);
     // 예산표: 항목마다 공통회비(7명) / 태국팀(4명) / 각자 결제 구분, 안성팀 · 태국팀 1인 금액
     const isExt = c => String(c.name).startsWith('태국팀');
     const base = c => isExt(c) ? String(c.name).replace(/^태국팀\s*[·:]?\s*/, '') : c.name;
-    const common = all.filter(c => c.name !== AIR && !isExt(c));
+    const common = all.filter(c => !isSelf(c) && !isExt(c));
     const rows = [];
     common.forEach(c => {
       rows.push({ c, kind: '공통', a: per(c.plan), t: per(c.plan) });
@@ -327,21 +331,21 @@ const VIEWS = {
     const table = `<table class="sched-tbl bud-tbl"><thead><tr><th>항목</th><th>구분</th><th class="r">계획(원)</th><th class="r">안성팀<br>1인</th><th class="r">태국팀<br>1인</th></tr></thead><tbody>
       ${rows.map(r => `<tr class="${r.kind === '태국팀' ? 'ext' : ''}"><td>${label(r)}</td><td>${kindTag(r.kind)}</td><td class="r">${num(r.c.plan)}</td><td class="r">${cell(r.a)}</td><td class="r">${cell(r.t)}</td></tr>`).join('')}
       <tr class="sum"><td>회비 합계</td><td></td><td class="r">${num(fee + extPlan)}</td><td class="r">${num(sumA)}</td><td class="r">${num(sumT)}</td></tr>
-      ${air ? `<tr class="air"><td>${label({ c: air, kind: '각자' })}</td><td>${kindTag('각자')}</td><td class="r">${num(air.plan)}</td><td class="r">${cell(per(air.plan))}</td><td class="r">${cell(per(air.plan))}</td></tr>` : ''}
+      ${self.map(c => { const sc = { ...c, name: String(c.name).replace(/^각자\s*[·:]?\s*/, '') }; return `<tr class="air"><td>${label({ c: sc, kind: '각자' })}</td><td>${kindTag('각자')}</td><td class="r">${num(c.plan)}</td><td class="r">${cell(per(c.plan))}</td><td class="r">${cell(per(c.plan))}</td></tr>`; }).join('')}
       </tbody></table>
-      <p class="t-desc">안성팀: 박용규 · 정해란 · 김병균 / 태국팀: 한상욱 · 이신일 · 김재환 · 한은희. 금액 단위는 원. 「공통」은 ${n}명이 똑같이 나누고, 「태국팀」(연장)은 태국팀 ${TN}명만 나눕니다. 항공권은 회비에 들어가지 않고 각자 결제합니다(1인 금액은 잠정). 항목을 누르면 설명이 펼쳐집니다.</p>`;
-    return head('예산', '모든 비용은 개인 부담입니다. 현지 비용은 회비로 미리 걷어 함께 쓰고, 답사 후 정산해 남으면 돌려드리고 모자라면 더 걷습니다. 항공권은 각자 결제합니다.') +
+      <p class="t-desc">안성팀: 박용규 · 정해란 · 김병균 / 태국팀: 한상욱 · 이신일 · 김재환 · 한은희. 금액 단위는 원. 「공통」은 ${n}명이 똑같이 나누고, 「태국팀」(연장)은 태국팀 ${TN}명만 나눕니다. 「각자」 항목(항공권 · e비자 · 유심)은 회비에 들어가지 않고 각자 준비 · 결제합니다(항공권 1인 금액은 잠정). 항목을 누르면 설명이 펼쳐집니다.</p>`;
+    return head('예산', '모든 비용은 개인 부담입니다. 현지 비용은 회비로 미리 걷어 함께 쓰고, 답사 후 정산해 남으면 돌려드리고 모자라면 더 걷습니다. 항공권 · e비자 · 유심은 각자 준비 · 결제합니다.') +
       `<div class="totals">
         <div class="hi wide"><small>1인 공통회비 · 7명 모두${n ? '' : ''}</small><strong>${approx(per(fee))}</strong></div>
         ${ext.length ? `<div><small>태국팀 추가 · 1인 (${TN}명)</small><strong>${approx(extPlan / TN)}</strong></div>
         <div><small>태국팀 1인 회비 합계</small><strong>${approx(per(fee)) === '0원' ? approx(extPlan / TN) : `약 ${(Math.ceil(per(fee) / 50000) * 5 + Math.ceil(extPlan / TN / 50000) * 5).toLocaleString('ko-KR')}만 원`}</strong></div>` : ''}
-        <div><small>1인 총 부담액 (항공 포함 · 공통)</small><strong>${approx(per((b.totalPlan || 0) - extPlan))}</strong></div>
+        <div><small>1인 총 부담액 (항공 · 비자 · 유심 포함 · 공통)</small><strong>${approx(per((b.totalPlan || 0) - extPlan))}</strong></div>
         <div><small>회비 총액</small><strong>${won(fee)}</strong></div>
         <div><small>사용한 회비</small><strong>${won(b.totalUsed)}</strong></div>
         <div><small>1인당 사용</small><strong>${won(usedPer)}</strong></div>
         <div class="wide"><small>남은 회비</small><strong>${won(left)}</strong></div>
       </div>
-      ${n ? `<p class="t-desc per-note">공통회비는 현지 비용을 ${n}명이 똑같이 나눈 금액(계산상 ${won(per(fee))})을 5만 원 단위로 올려 걷습니다. 답사 후 정산해 남으면 돌려드립니다. 1인 총 부담액(계산상 ${won(per((b.totalPlan || 0) - extPlan))})은 항공권을 포함한 금액입니다. 태국팀은 공통회비에 연장 비용(위 '태국팀 추가')을 더해 냅니다. 인원이 바뀌면 자동으로 다시 계산됩니다.</p>` : ''}${table}`;
+      ${n ? `<p class="t-desc per-note">공통회비는 현지 비용을 ${n}명이 똑같이 나눈 금액(계산상 ${won(per(fee))})을 5만 원 단위로 올려 걷습니다. 답사 후 정산해 남으면 돌려드립니다. 1인 총 부담액(계산상 ${won(per((b.totalPlan || 0) - extPlan))})은 항공권 · e비자 · 유심을 포함한 금액입니다. 태국팀은 공통회비에 연장 비용(위 '태국팀 추가')을 더해 냅니다. 인원이 바뀌면 자동으로 다시 계산됩니다.</p>` : ''}${table}`;
   },
 
   people(d){
@@ -605,14 +609,14 @@ const MEETING = {
     { c:'사역', t:'어린이 활동(풍선 · 종이접기 · 페이스 페인팅 · 단체 줄넘기) 준비물 · 담당', n:['1/20(수) 오전 캄퐁스프 방과후 교실 · 로컬교회', '캄퐁스프 공부방: 아이들 약 50명 + 어른 약 10명', '츠낭 가나안교회 레크리에이션: 보통 약 50명', '평일은 아이들 학교 · 어른 공장 → 행사 참여 인원 없음', '간식: 남녀노소 구분 없이 같은 것으로'] },
     { c:'준비', t:'항공권 예매', n:[], d:'7명 모두 예매 완료' },
     { c:'준비', t:'여행자보험', n:[], d:'모든 참가자 가입 완료 (항공권 예매 옵션)' },
-    { c:'준비', t:'캄보디아 e비자 · 전자입국신고 — 각자 신청할지, 한 사람이 모아서 할지', n:['e비자 신청: 12월 말~1월 초', '전자입국신고: 1/11(월)~17(일)', '여권 만료일이 2027년 7월 18일(일) 이후인지 모두 확인'] },
+    { c:'준비', t:'캄보디아 e비자 · 전자입국신고 · 유심', n:['e비자 신청: 12/30(수)', '전자입국신고: 1/11(월)~17(일)', '현지 유심 · eSIM: 각자 준비', '비용(e비자 $30 · 유심)은 회비에 넣지 않고 각자 부담', '여권 만료일이 2027년 7월 18일(일) 이후인지 모두 확인'], d:'각자 신청 · 비용 각자 부담' },
     { c:'준비', t:'출국일 공항 집합 시간 · 장소, 좌석', n:['스카이앙코르항공(ZA216): 좌석 사전 지정 불가, 당일 카운터에서만 지정', '교회 차팀이 먼저 도착해 카운터 줄 대기 → 버스팀 도착 후 함께 수속', '수속 때 일행 좌석을 붙여 달라고 요청', '대리 수속 불가 → 여권은 각자 지참 (위탁 가방에 넣지 않기)'] },
     { c:'준비', t:'공항 오가는 방법 — 정리', n:['출국 1/18(월): 교회 차(스타리아) + 공항버스(8834)', '귀국 1/22(금) 캄보디아팀: 교회 차', '귀국 1/29(금) 태국팀: 공항버스', '콜밴 이용 안 함', '공통회비에 포함: 공항 예약주차비 37,000원, 교회 차 유류비 70,000원(통행료 포함 · 1인 1만 원)'] },
     { c:'준비', t:'출국일 1/18(월) 공항 가는 방법 — 교회 차(스타리아) + 공항버스', n:['위탁 가방: 모두 교회 차 스타리아에 실음', '스타리아(두세 분 탑승): 교회에서 05:30쯤 출발 → 공항 07:30쯤 먼저 도착해 대기', '스타리아 운전자: 사전회의에서 결정', '그 외 분들: 기내용 캐리어만 들고 공도에서 8834번 직행 공항버스 (06:00~06:20쯤 출발 → 08:00 전후 도착)', '버스 좌석: 사전 예매', '공항에서 모두 모여 각자 여권으로 수속', '스타리아 주차: 공항 예약주차장(P5), 1/18(월) 07:00~1/22(금) 08:30, 37,000원 (12/4(금) 예약)', '가방 싣는 일시 · 장소, 정확한 버스 시각: 추후 안내'] },
     { c:'준비', t:'귀국일 1/22(금) 캄보디아팀 인천공항 → 안성 이동 — 교회 차(스타리아)', n:['1/18(월)에 세워 둔 교회 차 스타리아로 귀가', '운전: 박용규 목사님 · 정해란 사모님 / 동승: 김병균 집사님', '차 위치: 공항 예약주차장(P5) — 터미널에서 셔틀로 이동', '주차요금(약 37,000원): 출차 때 출구 무인 정산기에서 국내 신용카드로 결제, 영수증 보관', '밤 비행기로 아침 도착 → 쉬었다 출발하거나 교대 운전 권장'] },
     { c:'준비', t:'귀국일 1/29(금) 태국팀 이동 — 공항버스', n:['06:20 인천 도착 → 8834번 공항 첫차(8시 무렵) → 공도터미널 → 각자 귀가', '캄보디아 지원물품을 두고 와 짐이 적음 → 각자 짐 들고 버스 이동'] },
     { c:'준비', t:'역할 분담 — 회계 · 사진과 기록 · 탐방 보고 · 식사 준비 · 어린이 활동', n:['회계: 김재환 집사', '지출 기록: 구글 폼'] },
-    { c:'준비', t:'출발 전 각자 할 일', n:['네이버 밴드 「갓스윌안성&올리브가족」 가입: [밴드 가입하기](https://band.us/n/afafbfMeeat06)', '「알고 가기」 입국 준비 ①: 12/30(수)에 캄보디아 e비자($30) 신청', '「알고 가기」 입국 준비 ②: 1/11(월)~17(일)에 전자입국신고(e-Arrival) 제출', '수하물 규정 꼼꼼히 확인 (항공사 · 구간마다 다름)', '그 밖의 「알고 가기」 내용 숙지'], d:'각자 확인' },
+    { c:'준비', t:'출발 전 각자 할 일', n:['네이버 밴드 「갓스윌안성&올리브가족」 가입: [밴드 가입하기](https://band.us/n/afafbfMeeat06)', '「알고 가기」 입국 준비 ①: 12/30(수)에 캄보디아 e비자($30) 신청 — 비용 각자 부담', '「알고 가기」 입국 준비 ②: 1/11(월)~17(일)에 전자입국신고(e-Arrival) 제출', '현지 유심 · eSIM 각자 준비 (말톡 등) — 비용 각자 부담', '수하물 규정 꼼꼼히 확인 (항공사 · 구간마다 다름)', '그 밖의 「알고 가기」 내용 숙지'], d:'각자 확인' },
     { c:'준비', t:'「은혜」 찬양 크메르어(캄보디아어)로 연습하기', n:['「알고 가기」 탭의 유튜브 영상으로 연습 (가사 한글 발음 표시)', '가나안교회 교인들도 알고 부르는 찬양', '1/19(화)~20(수) 현지에서 교인들과 함께 부를 예정', '정할 것: 함께 모여 연습할지, 각자 연습할지'] },
     { c:'준비', t:'네이버 밴드 「갓스윌안성&올리브가족」 개설', n:['답사 사진 공유', '답사 뒤에도 선교사님 가정과 교회가 소식을 나누는 곳', '가입 안내: 단톡방'], d:'개설 완료' },
   ],
