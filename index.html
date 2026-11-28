@@ -79,6 +79,9 @@ h2.chapter{font-family:var(--serif);font-size:26px;line-height:1.35;margin:0 0 6
 /* 사전회의 */
 .sched-tbl .pts{margin:4px 0 2px;padding:0 0 0 16px;color:var(--muted)}
 .sched-tbl .pts li{margin:0 0 2px}
+.m-order{margin:0 0 14px;padding:12px 16px;border:1px solid var(--line, #ddd);border-radius:10px}
+.m-order b{font-family:var(--serif);font-size:17px;color:var(--leaf)}
+.m-order ol{margin:6px 0 0;padding-left:22px;line-height:1.8}
 .sched-tbl .dec{display:block;margin-top:2px;color:var(--leaf);font-weight:600}
 .sched-tbl tr.done td{background:var(--wash)}
 .sched-tbl tr.done .d{background:none}
@@ -414,6 +417,7 @@ const VIEWS = {
     const cats = [...new Set(M.items.map(i => i.c))];
     const open = M.items.filter(i => !i.d).length;
     return head('사전회의', `출발 전에 함께 정할 것들입니다${M.date ? ` (${esc(M.date)})` : ''}. 회의에서 정해지면 이곳에 결과를 적어 두겠습니다. 안건을 누르면 설명이 펼쳐집니다.`) +
+      (M.order && M.order.length ? `<div class="m-order"><b>회의 순서</b><ol>${M.order.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>` : '') +
       `<p class="ready">정할 것 <b>${open}개</b> 남음 / ${M.items.length}개</p>` +
       `<table class="sched-tbl"><thead><tr><th>구분</th><th>안건</th></tr></thead><tbody>${cats.map(c =>
         M.items.filter(i => i.c === c).map((i, k) => {
@@ -738,6 +742,8 @@ const LEARN = {
 // d(결정)가 채워지면 '결정 전' 표시가 사라지고 결과가 초록색으로 보입니다.
 const MEETING = {
   date: '',
+  // 회의 진행 순서 (사용자 2026-11-29) — 원본은 기획시트 '사전회의' 탭 H열
+  order: ['「선교지」 탭 내용 확인', '「일정」 탭 확인', '「예산」 탭 확인', '회의 결정 안건 및 사전 준비 사항 확인 (아래 표)', '다음번 줌 미팅 일정 예약'],
   // n: 설명(개조식, 한 줄에 한 항목 — 「~함」 또는 단어로 짧게), d: 결정 사항
   items: [
     { c:'숙소', t:'태국팀 캄보디아 연장 숙박 (1/21(목)~24(일), 4박)', n:[], d:'4박으로 확정' },
