@@ -91,6 +91,8 @@ h2.chapter{font-family:var(--serif);font-size:26px;line-height:1.35;margin:0 0 6
 .ready b{color:var(--leaf)}
 .person{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
 .person .who b{display:block;font-size:17px}
+.person .who a.tk{color:inherit;text-decoration:none}
+.person .who a.tk small{font-size:12px;font-weight:600;color:var(--leaf);border:1px solid var(--line);border-radius:10px;padding:0 6px;margin-left:4px;vertical-align:2px}
 .person .who span{color:var(--muted);font-size:14px}
 .checks{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:62%}
 .check{font-size:12px;padding:2px 9px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}
@@ -331,14 +333,17 @@ const VIEWS = {
     const joins = p => String(p.note || '').startsWith('태국 합류');
     const ps = everyone.filter(p => !joins(p)), th = everyone.filter(joins);
     const keys = Object.keys(everyone[0].checks || {});
+    // 웹_참가자 '메모'의 [항공권](https://…) → 이름을 누르면 항공권(드라이브, 권한 있는 계정만)이 열림
+    const ticket = p => { const m = String(p.note || '').match(/\[항공권\]\((https:\/\/[^\s)<"]+)\)/); return m ? m[1] : ''; };
+    const nameOf = (p, label) => { const u = ticket(p); return u ? `<a class="tk" href="${esc(u)}" target="_blank" rel="noopener">${label} <small>✈ 항공권</small></a>` : label; };
     const ready = ps.filter(p => keys.every(k => p.checks[k])).length;
-    return head('참가자', '출발 준비 상황입니다. 빠진 항목이 있으면 담당자에게 알려 주세요.') +
+    return head('참가자', '출발 준비 상황입니다. 빠진 항목이 있으면 담당자에게 알려 주세요. 이름을 누르면 항공권이 열립니다(교회 답사 폴더 권한이 있는 구글 계정만).') +
       `<p class="ready">준비를 모두 마친 분 <b>${ready}명</b> / ${ps.length}명</p>` +
-      ps.map(p => `<div class="person"><div class="who"><b>${esc(p.name)}</b>${p.role ? `<span>${esc(p.role)}</span>` : ''}</div>
+      ps.map(p => `<div class="person"><div class="who"><b>${nameOf(p, esc(p.name))}</b>${p.role ? `<span>${esc(p.role)}</span>` : ''}</div>
         <div class="checks">${keys.map(k => `<span class="check${p.checks[k] ? ' done' : ''}">${p.checks[k] ? '✓ ' : ''}${esc(k)}</span>`).join('')}</div></div>`).join('') +
       (th.length ? `<section class="team-sec"><h3>태국에서 합류</h3>
         <p class="t-desc">태국 일정(1월 23일(토)~29일(금))만 함께하시는 분입니다.</p>
-        ${th.map(p => `<div class="person"><div class="who"><b>${esc(p.name)}${p.role ? ' ' + esc(p.role) : ''}</b></div></div>`).join('')}</section>` : '');
+        ${th.map(p => `<div class="person"><div class="who"><b>${nameOf(p, esc(p.name) + (p.role ? ' ' + esc(p.role) : ''))}</b></div></div>`).join('')}</section>` : '');
   },
 
   mission(d){
