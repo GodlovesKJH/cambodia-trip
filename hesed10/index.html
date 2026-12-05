@@ -112,7 +112,7 @@ a{color:inherit}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 
-/* 예배 화면용 보기 */
+/* 큰 화면용 보기 */
 .slides{position:fixed;inset:0;background:var(--leaf-deep);color:#F7F3EA;display:none;flex-direction:column;z-index:20}
 .slides.on{display:flex}
 .s-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:3vh 4vw 0}
@@ -207,9 +207,9 @@ a{color:inherit}
     <div class="actions">
       <button type="button" id="copy">링크 복사</button>
       <button type="button" id="share" hidden>공유하기</button>
-      <button type="button" class="show" id="open-slides">예배 화면에 띄우기</button>
+      <button type="button" class="show" id="open-slides">큰 화면에 띄우기</button>
     </div>
-    <p class="note">‘예배 화면에 띄우기’를 누르면 메시지가 큰 글씨로 한 통씩 넘어갑니다.</p>
+    <p class="note">‘큰 화면에 띄우기’를 누르면 메시지가 큰 글씨로 한 통씩 넘어갑니다.</p>
   </footer>
 </div>
 
@@ -439,7 +439,7 @@ if (navigator.share) {
   });
 }
 
-/* 예배 화면용 보기 — 오래된 메시지부터 한 통씩, 새 메시지는 곧바로 이어서 */
+/* 큰 화면용 보기 — 오래된 메시지부터 한 통씩, 새 메시지는 곧바로 이어서 */
 let slideOpen = false, order = [], si = 0, timer = null, started = 0, dur = 0, raf = 0;
 const lenDur = m => Math.min(20000, Math.max(7000, 4000 + m.message.length * 70));
 
