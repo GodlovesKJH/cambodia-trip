@@ -49,6 +49,11 @@ a{color:inherit}
 
 .intro{padding:28px 26px 6px;font-family:var(--serif);font-size:17px;line-height:1.85}
 .intro p{margin:0 0 12px}
+.moment{margin:0 -26px 22px}
+.moment>a{display:block;cursor:zoom-in}
+.moment img{display:block;width:100%;height:auto;aspect-ratio:1120/840;background:var(--wash)}
+.moment figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 26px 0;font-family:var(--sans);font-size:14px;line-height:1.5;color:var(--muted)}
+.moment figcaption a{color:var(--leaf);white-space:nowrap}
 
 /* 메시지 쓰기 */
 .write{margin:18px 18px 8px;padding:22px 20px 20px;border:1px solid var(--line);border-radius:16px;background:#FBFCFA}
@@ -133,7 +138,7 @@ a{color:inherit}
 .s-bar{height:3px;background:rgba(255,255,255,.15);margin:0 4vw 2vh;border-radius:2px;overflow:hidden}
 .s-bar i{display:block;height:100%;width:0;background:var(--sugar-light)}
 @media (prefers-reduced-motion:reduce){.s-card{transition:none}.toast{transition:none}}
-@media (max-width:380px){.verse{font-size:27px}.hero{padding:34px 20px 30px}.intro{padding:24px 20px 6px}.row{flex-direction:column;gap:0}}
+@media (max-width:380px){.verse{font-size:27px}.hero{padding:34px 20px 30px}.intro{padding:24px 20px 6px}.moment{margin:0 -20px 20px}.moment figcaption{padding:10px 20px 0}.row{flex-direction:column;gap:0}}
 </style>
 </head>
 <body>
@@ -155,6 +160,10 @@ a{color:inherit}
   </header>
 
   <section class="intro" aria-label="인사">
+    <figure class="moment">
+      <a href="service-large.jpg" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="service.jpg" width="1120" height="840" alt="헤세드 공동체 10주년 감사예배 단체 사진" loading="lazy"></a>
+      <figcaption><span>10주년 감사예배에 함께한 헤세드 공동체</span><a href="service-large.jpg" target="_blank" rel="noopener">크게 보기</a></figcaption>
+    </figure>
     <p>지난 10년 동안 캄보디아에서 팜슈가로 이웃과 함께 일하고 예배해 온 헤세드 공동체, 그리고 그 곁을 지켜 온 이희철 · 문샛별 선교사님 가정께 축하와 감사의 마음을 전해 주세요.</p>
     <p>남겨 주신 메시지는 이 페이지에 모여 선교사님과 헤세드 공동체에 그대로 전해집니다. 메시지마다 크메르어 번역이 자동으로 붙어 헤세드 공동체 식구들도 함께 읽을 수 있습니다.</p>
   </section>
